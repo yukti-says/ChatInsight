@@ -1,0 +1,344 @@
+{% extends "base.html" %} {% block title %}Dashboard — ChatInsight AI{% endblock
+%} {% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+{% endblock %} {% block content %}
+<div class="page-header">
+  <div>
+    <h2>Dashboard</h2>
+    <p class="page-sub">Analysis of <strong>{{ filename }}</strong></p>
+  </div>
+  <a href="{{ url_for('download_report') }}" class="btn btn-primary"
+    >↓ Download PDF</a
+  >
+</div>
+
+<!-- ── KPI Cards ─────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon">💬<span class="emoji-label">chat</span></div>
+    <div class="kpi-val">{{ "{:,}".format(stats.total_messages) }}</div>
+    <div class="kpi-label">Total Messages</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">📝<span class="emoji-label">words</span></div>
+    <div class="kpi-val">{{ "{:,}".format(stats.total_words) }}</div>
+    <div class="kpi-label">Total Words</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">🖼<span class="emoji-label">media</span></div>
+    <div class="kpi-val">{{ stats.media_count }}</div>
+    <div class="kpi-label">Media Shared</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">🔗<span class="emoji-label">links</span></div>
+    <div class="kpi-val">{{ stats.link_count }}</div>
+    <div class="kpi-label">Links Shared</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon">👥<span class="emoji-label">users</span></div>
+    <div class="kpi-val">{{ stats.unique_users }}</div>
+    <div class="kpi-label">Participants</div>
+  </div>
+  <div class="kpi-card accent-card">
+    <div class="kpi-icon">🏆<span class="emoji-label">winner</span></div>
+    <div class="kpi-val kpi-val-sm">{{ stats.most_active_user }}</div>
+    <div class="kpi-label">Most Active</div>
+  </div>
+</div>
+
+<!-- ── Sentiment Banner ──────────────────────────────────────── -->
+<div class="sentiment-banner">
+  <div class="sent-block positive">
+    <span class="sent-pct">{{ sentiment.Positive }}%</span>
+    <span class="sent-lbl">😊 Positive</span>
+  </div>
+  <div class="sent-block neutral">
+    <span class="sent-pct">{{ sentiment.Neutral }}%</span>
+    <span class="sent-lbl">😐 Neutral</span>
+  </div>
+  <div class="sent-block negative">
+    <span class="sent-pct">{{ sentiment.Negative }}%</span>
+    <span class="sent-lbl">😞 Negative</span>
+  </div>
+</div>
+<div class="sentiment-summary">
+  <span class="meta-chip">{{ sentiment_text }}</span>
+</div>
+
+<!-- ── Charts Row 1 ──────────────────────────────────────────── -->
+<div class="chart-grid-2">
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Monthly Activity</h4>
+      <span class="chart-tag">Timeline</span>
+    </div>
+    <canvas id="monthlyChart" height="220"></canvas>
+  </div>
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Messages per User</h4>
+      <span class="chart-tag">Activity</span>
+    </div>
+    <canvas id="usersChart" height="220"></canvas>
+  </div>
+</div>
+
+<!-- ── Charts Row 2 ──────────────────────────────────────────── -->
+<div class="chart-grid-3">
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Sentiment Split</h4>
+      <span class="chart-tag">Sentiment</span>
+    </div>
+    <canvas id="sentPieChart" height="240"></canvas>
+  </div>
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Hourly Activity</h4>
+      <span class="chart-tag">Patterns</span>
+    </div>
+    <canvas id="hourlyChart" height="240"></canvas>
+  </div>
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Time of Day</h4>
+      <span class="chart-tag">Patterns</span>
+    </div>
+    <canvas id="periodChart" height="240"></canvas>
+  </div>
+</div>
+
+<!-- ── Sentiment Trend ───────────────────────────────────────── -->
+<div class="card chart-card full-width">
+  <div class="chart-header">
+    <h4>Sentiment Trend Over Time</h4>
+    <span class="chart-tag">Sentiment</span>
+  </div>
+  <canvas id="sentTrendChart" height="160"></canvas>
+</div>
+
+<!-- ── Word Cloud / Top Words ────────────────────────────────── -->
+<div class="chart-grid-2">
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Most Frequent Words</h4>
+      <span class="chart-tag">Language</span>
+    </div>
+    <canvas id="wordsChart" height="300"></canvas>
+  </div>
+
+  <!-- ── Info Panels ────────────────────────────────────────── -->
+  <div class="info-panels">
+    <!-- Response Times -->
+    <div class="card info-card">
+      <h4>⏱ Avg Response Time</h4>
+      <div class="resp-list">
+        {% for user, mins in stats.response_times.items() %}
+        <div class="resp-row">
+          <span class="resp-user">{{ user }}</span>
+          <div class="resp-bar-wrap">
+            <div
+              class="resp-bar"
+              style="width: {{ [mins / (stats.response_times.values()|list|max) * 100, 100]|min }}%"
+            ></div>
+          </div>
+          <span class="resp-val">{{ mins }} min</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Top Emojis -->
+    {% if stats.emoji_analysis %}
+    <div class="card info-card">
+      <h4>😀 Top Emojis</h4>
+      <div class="emoji-grid">
+        {% for item in stats.emoji_analysis[:12] %}
+        <div class="emoji-item" title="{{ item.count }} uses">
+          <span class="emoji-char">{{ item.emoji }}</span>
+          <span class="emoji-cnt">{{ item.count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Date Range Banner ─────────────────────────────────────── -->
+<div class="date-banner">
+  <span
+    >📅 Chat spans from <strong>{{ stats.date_range.start }}</strong> to
+    <strong>{{ stats.date_range.end }}</strong></span
+  >
+  <span>•</span>
+  <span>Busiest day: <strong>{{ stats.busiest_day }}</strong></span>
+  <span>•</span>
+  <span
+    >Peak hour:
+    <strong>{{ "%02d:00"|format(stats.busiest_hour) }}</strong></span
+  >
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  // ── Chart defaults ─────────────────────────────────────────────
+  Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+  Chart.defaults.color = "#8899aa";
+
+  const TEAL = "#00bcbc";
+  const TEAL20 = "rgba(0,188,188,0.2)";
+  const COLORS = [
+    "#00bcbc",
+    "#3b82f6",
+    "#a855f7",
+    "#f59e0b",
+    "#ef4444",
+    "#10b981",
+    "#f97316",
+    "#ec4899",
+  ];
+
+  function buildChart(id, type, labels, datasets, opts = {}) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    return new Chart(ctx, {
+      type,
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: opts.legend ?? false } },
+        scales:
+          type === "pie" || type === "doughnut"
+            ? {}
+            : {
+                x: { grid: { color: "rgba(255,255,255,0.05)" } },
+                y: { grid: { color: "rgba(255,255,255,0.05)" } },
+              },
+        ...opts.extra,
+      },
+    });
+  }
+
+  // ── Fetch helpers ──────────────────────────────────────────────
+  async function loadChart(id, endpoint, buildFn) {
+    try {
+      const r = await fetch(`/api/chart/${endpoint}`);
+      const d = await r.json();
+      buildFn(d);
+    } catch (e) {
+      console.error(id, e);
+    }
+  }
+
+  // ── Monthly ────────────────────────────────────────────────────
+  loadChart("monthlyChart", "monthly", (d) =>
+    buildChart("monthlyChart", "bar", d.labels, [
+      {
+        label: "Messages",
+        data: d.data,
+        backgroundColor: TEAL20,
+        borderColor: TEAL,
+        borderWidth: 2,
+        borderRadius: 4,
+      },
+    ]),
+  );
+
+  // ── Users ──────────────────────────────────────────────────────
+  loadChart("usersChart", "users", (d) =>
+    buildChart(
+      "usersChart",
+      "bar",
+      d.labels,
+      [
+        {
+          label: "Messages",
+          data: d.data,
+          backgroundColor: COLORS,
+          borderRadius: 4,
+        },
+      ],
+      { extra: { indexAxis: "y" } },
+    ),
+  );
+
+  // ── Sentiment Pie ──────────────────────────────────────────────
+  loadChart("sentPieChart", "sentiment_pie", (d) =>
+    buildChart(
+      "sentPieChart",
+      "doughnut",
+      d.labels,
+      [
+        {
+          data: d.data,
+          backgroundColor: ["#10b981", "#6b7280", "#ef4444"],
+          borderWidth: 0,
+        },
+      ],
+      { legend: true },
+    ),
+  );
+
+  // ── Hourly ─────────────────────────────────────────────────────
+  loadChart("hourlyChart", "hourly", (d) =>
+    buildChart(
+      "hourlyChart",
+      "line",
+      d.labels.map((h) => `${String(h).padStart(2, "0")}:00`),
+      [
+        {
+          label: "Messages",
+          data: d.data,
+          borderColor: TEAL,
+          backgroundColor: TEAL20,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 2,
+        },
+      ],
+    ),
+  );
+
+  // ── Period ─────────────────────────────────────────────────────
+  loadChart("periodChart", "period", (d) =>
+    buildChart(
+      "periodChart",
+      "polarArea",
+      d.labels,
+      [{ data: d.data, backgroundColor: COLORS.map((c) => c + "99") }],
+      { legend: true },
+    ),
+  );
+
+  // ── Sentiment Trend ────────────────────────────────────────────
+  loadChart("sentTrendChart", "sentiment_trend", (d) => {
+    const ds = d.datasets.map((ds, i) => ({
+      label: ds.label,
+      data: ds.data,
+      borderColor: COLORS[i % COLORS.length],
+      backgroundColor: "transparent",
+      tension: 0.4,
+      pointRadius: 3,
+    }));
+    buildChart("sentTrendChart", "line", d.labels, ds, { legend: true });
+  });
+
+  // ── Words ──────────────────────────────────────────────────────
+  loadChart("wordsChart", "words", (d) =>
+    buildChart(
+      "wordsChart",
+      "bar",
+      d.labels,
+      [
+        {
+          label: "Count",
+          data: d.data,
+          backgroundColor: COLORS,
+          borderRadius: 4,
+        },
+      ],
+      { extra: { indexAxis: "y" } },
+    ),
+  );
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Login — ChatInsight AI{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <div class="auth-header">
+    <span class="auth-icon">◈</span>
+    <h1>ChatInsight <span class="accent">AI</span></h1>
+    <p>Intelligent Chat Behavioral Analysis</p>
+  </div>
+
+  <form action="{{ url_for('login') }}" method="POST" class="auth-form">
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="your username" required autofocus/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" name="password" placeholder="••••••••" required/>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">Sign In →</button>
+  </form>
+
+  <p class="auth-switch">
+    No account? <a href="{{ url_for('signup') }}">Create one</a>
+  </p>
+</div>
+{% endblock %}

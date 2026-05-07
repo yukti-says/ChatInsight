@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Analysing Chat — ChatInsight AI{% endblock %}
+
+{% block content %}
+<div class="analyzing-wrap">
+  <div class="analyzing-card">
+
+    <!-- Animated brain icon -->
+    <div class="analyzing-icon" id="analyzeIcon">🧠</div>
+
+    <h2 id="analyzeTitle">Analysing your chat…</h2>
+    <p class="analyzing-file" id="analyzeFile">{{ filename }}</p>
+
+    <!-- Progress bar -->
+    <div class="progress-track">
+      <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+    </div>
+    <div class="progress-meta">
+      <span id="progressPct">0%</span>
+      <span id="progressStep">Starting up…</span>
+    </div>
+
+    <!-- Step list -->
+    <div class="step-list">
+      <div class="step-item" id="step-parsing">
+        <span class="step-dot"></span>
+        <span>Parse chat messages</span>
+      </div>
+      <div class="step-item" id="step-sentiment">
+        <span class="step-dot"></span>
+        <span>Sentiment analysis</span>
+      </div>
+      <div class="step-item" id="step-analytics">
+        <span class="step-dot"></span>
+        <span>Activity statistics</span>
+      </div>
+      <div class="step-item" id="step-behavioral">
+        <span class="step-dot"></span>
+        <span>Behavioral intelligence</span>
+      </div>
+      <div class="step-item" id="step-insights">
+        <span class="step-dot"></span>
+        <span>AI insights generation</span>
+      </div>
+      <div class="step-item" id="step-saving">
+        <span class="step-dot"></span>
+        <span>Saving results</span>
+      </div>
+    </div>
+
+    <!-- Error display (hidden until error) -->
+    <div class="analyze-error hidden" id="analyzeError">
+      <span>⚠</span>
+      <span id="analyzeErrorMsg"></span>
+      <a href="{{ url_for('upload') }}" class="btn btn-outline" style="margin-top:12px">Try Again</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const bar      = document.getElementById("progressBar");
+const pctLabel = document.getElementById("progressPct");
+const stepLabel= document.getElementById("progressStep");
+const title    = document.getElementById("analyzeTitle");
+const icon     = document.getElementById("analyzeIcon");
+const errBox   = document.getElementById("analyzeError");
+const errMsg   = document.getElementById("analyzeErrorMsg");
+
+const ICONS = ["🧠","⚡","📊","🔍","💬","✅"];
+let iconIdx = 0;
+const iconTimer = setInterval(() => {
+  icon.textContent = ICONS[iconIdx++ % ICONS.length];
+}, 900);
+
+function markStep(stepId) {
+  const el = document.getElementById("step-" + stepId);
+  if (el) {
+    el.classList.add("step-done");
+    el.querySelector(".step-dot").textContent = "✓";
+  }
+}
+
+function setProgress(pct, msg) {
+  bar.style.width = pct + "%";
+  pctLabel.textContent = pct + "%";
+  stepLabel.textContent = msg;
+}
+
+// Connect to SSE stream
+const es = new EventSource("/api/analyze");
+
+es.onmessage = function(e) {
+  const data = JSON.parse(e.data);
+
+  if (data.step === "error") {
+    clearInterval(iconTimer);
+    es.close();
+    icon.textContent = "❌";
+    title.textContent = "Analysis Failed";
+    errMsg.textContent = data.msg;
+    errBox.classList.remove("hidden");
+    bar.style.background = "#ef4444";
+    return;
+  }
+
+  if (data.step === "done") {
+    clearInterval(iconTimer);
+    es.close();
+    setProgress(100, data.msg);
+    markStep("saving");
+    icon.textContent = "✅";
+    title.textContent = "Analysis Complete!";
+    setTimeout(() => { window.location.href = data.redirect; }, 800);
+    return;
+  }
+
+  setProgress(data.pct, data.msg);
+  markStep(data.step);
+};
+
+es.onerror = function() {
+  clearInterval(iconTimer);
+  es.close();
+  icon.textContent = "❌";
+  title.textContent = "Connection Lost";
+  errMsg.textContent = "Lost connection to server. Please try again.";
+  errBox.classList.remove("hidden");
+};
+</script>
+{% endblock %}

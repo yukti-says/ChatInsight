@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Upload — ChatInsight AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Upload Chat</h2>
+  <p class="page-sub">Export your WhatsApp conversation as a .txt file and upload it below</p>
+</div>
+
+<div class="upload-grid">
+  <!-- Upload Card -->
+  <div class="card upload-card" id="uploadZone">
+    <div class="upload-icon">⬆</div>
+    <h3>Drop your .txt file here</h3>
+    <p>or click to browse</p>
+    <form id="uploadForm" action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data">
+      <input type="file" name="chat_file" id="fileInput" accept=".txt" hidden/>
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('fileInput').click()">
+        Choose File
+      </button>
+      <div id="fileInfo" class="file-info hidden">
+        <span id="fileName"></span>
+        <button type="submit" class="btn btn-primary">Analyse →</button>
+      </div>
+    </form>
+    <div id="loadingOverlay" class="loading-overlay hidden">
+      <div class="spinner"></div>
+      <p>Analysing your chat…</p>
+    </div>
+  </div>
+
+  <!-- Instructions Card -->
+  <div class="card instructions-card">
+    <h3>How to Export WhatsApp Chat</h3>
+    <ol class="steps">
+      <li><span class="step-num">1</span> Open a WhatsApp chat or group</li>
+      <li><span class="step-num">2</span> Tap ⋮ (Menu) → More → Export chat</li>
+      <li><span class="step-num">3</span> Choose <strong>Without media</strong></li>
+      <li><span class="step-num">4</span> Save the .txt file to your device</li>
+      <li><span class="step-num">5</span> Upload it here ↑</li>
+    </ol>
+    <div class="info-note">
+      <span>ℹ</span>
+      Your chat data is processed locally and never shared.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const input    = document.getElementById("fileInput");
+  const fileInfo = document.getElementById("fileInfo");
+  const fileName = document.getElementById("fileName");
+  const form     = document.getElementById("uploadForm");
+  const overlay  = document.getElementById("loadingOverlay");
+  const zone     = document.getElementById("uploadZone");
+
+  input.addEventListener("change", () => {
+    if (input.files.length > 0) {
+      fileName.textContent = input.files[0].name;
+      fileInfo.classList.remove("hidden");
+    }
+  });
+
+  form.addEventListener("submit", () => {
+    overlay.classList.remove("hidden");
+  });
+
+  // Drag-and-drop
+  zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag-over"); });
+  zone.addEventListener("dragleave", ()  => zone.classList.remove("drag-over"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault();
+    zone.classList.remove("drag-over");
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith(".txt")) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      fileName.textContent = file.name;
+      fileInfo.classList.remove("hidden");
+    }
+  });
+</script>
+{% endblock %}

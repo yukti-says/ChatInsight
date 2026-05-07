@@ -1,0 +1,404 @@
+{% extends "base.html" %} {% block title %}Behavioral Insights — ChatInsight
+AI{% endblock %} {% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+{% endblock %} {% block content %}
+<div class="page-header">
+  <div>
+    <h2>🧠 Behavioral Intelligence</h2>
+    <p class="page-sub">
+      Advanced interaction analysis for <strong>{{ filename }}</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('download_report') }}" class="btn btn-primary"
+    >↓ Download Full PDF</a
+  >
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     HEALTH METER + SUMMARY
+════════════════════════════════════════════════════════════════ -->
+{% set health = behavioral.get('health', {}) %}
+<div class="beh-top-grid">
+  <!-- Health Meter -->
+  <div class="card health-card">
+    <div class="health-inner">
+      <div class="health-ring-wrap">
+        <svg class="health-ring" viewBox="0 0 120 120">
+          <circle
+            cx="60"
+            cy="60"
+            r="50"
+            fill="none"
+            stroke="var(--border)"
+            stroke-width="10"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r="50"
+            fill="none"
+            stroke="{{ health.get('color','#00bcbc') }}"
+            stroke-width="10"
+            stroke-dasharray="314"
+            stroke-dashoffset="{{ 314 - (314 * health.get('health_pct', 0) / 100)|round }}"
+            stroke-linecap="round"
+            transform="rotate(-90 60 60)"
+            style="transition: stroke-dashoffset 1.2s ease"
+          />
+          <text
+            x="60"
+            y="55"
+            text-anchor="middle"
+            font-size="22"
+            font-weight="bold"
+            fill="{{ health.get('color','#00bcbc') }}"
+            font-family="Space Grotesk"
+          >
+            {{ health.get('health_pct', 0) }}
+          </text>
+          <text
+            x="60"
+            y="72"
+            text-anchor="middle"
+            font-size="9"
+            fill="#8b949e"
+            font-family="Space Grotesk"
+          >
+            / 100
+          </text>
+        </svg>
+      </div>
+      <div class="health-details">
+        <h3>Conversation Health</h3>
+        <div
+          class="health-verdict"
+          style="color: {{ health.get('color','#00bcbc') }}"
+        >
+          {{ health.get('verdict', 'N/A') }}
+        </div>
+        <div class="health-breakdown">
+          <div class="hb-row">
+            <span
+              >😊<small class="emoji-label">sentiment</small> Sentiment</span
+            >
+            <div class="hb-bar-wrap">
+              <div
+                class="hb-bar"
+                style="width:{{ (health.get('sentiment_score',0)/35*100)|round }}%; background:#10b981"
+              ></div>
+            </div>
+            <span>{{ health.get('sentiment_score',0) }}/35</span>
+          </div>
+          <div class="hb-row">
+            <span>⚖️<small class="emoji-label">balance</small> Balance</span>
+            <div class="hb-bar-wrap">
+              <div
+                class="hb-bar"
+                style="width:{{ (health.get('balance_score',0)/35*100)|round }}%; background:#3b82f6"
+              ></div>
+            </div>
+            <span>{{ health.get('balance_score',0) }}/35</span>
+          </div>
+          <div class="hb-row">
+            <span>⚡<small class="emoji-label">speed</small> Speed</span>
+            <div class="hb-bar-wrap">
+              <div
+                class="hb-bar"
+                style="width:{{ (health.get('speed_score',0)/30*100)|round }}%; background:#a855f7"
+              ></div>
+            </div>
+            <span>{{ health.get('speed_score',0) }}/30</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Summary -->
+  <div class="card summary-card">
+    <div class="summary-label">AI Chat Summary</div>
+    <p class="summary-text">
+      {{ insights.get('summary', 'No summary available. Please upload a chat
+      file.') }}
+    </p>
+    <div class="summary-meta">
+      <span class="meta-chip">{{ stats.total_messages }} messages</span>
+      <span class="meta-chip">{{ stats.unique_users }} participants</span>
+      <span class="meta-chip">{{ sentiment.get('Positive',0) }}% positive</span>
+      <span class="meta-chip">{{ sentiment_text }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     ENGAGEMENT SCORES
+════════════════════════════════════════════════════════════════ -->
+{% set engagement = behavioral.get('engagement', {}) %}
+<div class="section-divider">
+  <span>⚡ Engagement Index</span>
+</div>
+
+<div class="engagement-grid">
+  {% for user, scores in engagement.items() %}
+  <div class="eng-card {% if loop.first %}eng-top{% endif %}">
+    {% if loop.first %}
+    <div class="eng-crown">🏆</div>
+    {% endif %}
+    <div class="eng-avatar">{{ user[0]|upper }}</div>
+    <div class="eng-name">{{ user }}</div>
+    <div
+      class="eng-score"
+      style="color: {% if scores.score >= 70 %}#10b981{% elif scores.score >= 40 %}#00bcbc{% else %}#f59e0b{% endif %}"
+    >
+      {{ scores.score }}<span class="eng-denom">/100</span>
+    </div>
+    <div class="eng-bars">
+      <div class="eng-bar-row" title="Volume score">
+        <span>Vol</span>
+        <div class="eng-bar-wrap">
+          <div
+            class="eng-fill"
+            style="width:{{ (scores.volume/40*100)|round }}%; background:#00bcbc"
+          ></div>
+        </div>
+        <span>{{ scores.volume }}</span>
+      </div>
+      <div class="eng-bar-row" title="Speed score">
+        <span>Spd</span>
+        <div class="eng-bar-wrap">
+          <div
+            class="eng-fill"
+            style="width:{{ (scores.speed/30*100)|round }}%; background:#3b82f6"
+          ></div>
+        </div>
+        <span>{{ scores.speed }}</span>
+      </div>
+      <div class="eng-bar-row" title="Initiation score">
+        <span>Init</span>
+        <div class="eng-bar-wrap">
+          <div
+            class="eng-fill"
+            style="width:{{ (scores.init/30*100)|round }}%; background:#a855f7"
+          ></div>
+        </div>
+        <span>{{ scores.init }}</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     CONVERSATION DYNAMICS
+════════════════════════════════════════════════════════════════ -->
+{% set dynamics = behavioral.get('dynamics', {}) %}
+<div class="section-divider"><span>🔄 Conversation Dynamics</span></div>
+
+<div class="chart-grid-2">
+  <!-- Reply pairs chart -->
+  <div class="card chart-card">
+    <div class="chart-header">
+      <h4>Who Replies to Whom</h4>
+      <span class="chart-tag">Interactions</span>
+    </div>
+    <canvas id="replyPairsChart" height="260"></canvas>
+  </div>
+
+  <!-- Dynamics stats -->
+  <div class="card dynamics-card">
+    <div class="chart-header">
+      <h4>Interaction Stats</h4>
+      <span class="chart-tag">Dynamics</span>
+    </div>
+    <div class="dyn-stat-list">
+      <div class="dyn-stat">
+        <span class="dyn-label">🎤 Dominant Speaker</span>
+        <span class="dyn-val"
+          >{{ dynamics.get('dominant_speaker', 'N/A') }}</span
+        >
+      </div>
+      {% for user, avg in dynamics.get('floor_holding', {}).items() %}
+      <div class="dyn-stat sub">
+        <span class="dyn-label">{{ user }} holds floor avg</span>
+        <span class="dyn-val-small">{{ avg }} msgs/turn</span>
+      </div>
+      {% endfor %}
+
+      <div class="dyn-divider"></div>
+
+      <div class="dyn-stat">
+        <span class="dyn-label">🚀 Conversation Starters</span>
+        <span class="dyn-val"></span>
+      </div>
+      {% for user, cnt in dynamics.get('initiation_count', {}).items() %}
+      <div class="dyn-stat sub">
+        <span class="dyn-label">{{ user }}</span>
+        <span class="dyn-val-small">{{ cnt }} starts</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Top interaction pairs list -->
+{% if dynamics.get('top_pairs') %}
+<div class="card pair-matrix-card">
+  <div class="chart-header">
+    <h4>Top Reply Chains</h4>
+    <span class="chart-tag">Who talks to who</span>
+  </div>
+  <div class="pair-list">
+    {% set max_count = dynamics.top_pairs[0].count %} {% for pair in
+    dynamics.top_pairs[:8] %}
+    <div class="pair-row">
+      <span class="pair-from">{{ pair.from }}</span>
+      <span class="pair-arrow">↩</span>
+      <span class="pair-to">{{ pair.to }}</span>
+      <div class="pair-bar-wrap">
+        <div
+          class="pair-bar"
+          style="width: {{ (pair.count / max_count * 100)|round }}%"
+        ></div>
+      </div>
+      <span class="pair-cnt">{{ pair.count }} replies</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════════════════════
+     GHOSTING DETECTION
+════════════════════════════════════════════════════════════════ -->
+{% set ghosting = behavioral.get('ghosting', {}) %}
+<div class="section-divider"><span>👻 Ghosting Detection</span></div>
+
+<div class="ghost-banner">
+  <div class="ghost-stat">
+    <span class="ghost-big">{{ ghosting.get('ghost_rate', 0) }}%</span>
+    <span class="ghost-lbl">Messages Unanswered</span>
+  </div>
+  <div class="ghost-stat">
+    <span class="ghost-big">{{ ghosting.get('most_ghosted', 'N/A') }}</span>
+    <span class="ghost-lbl">Most Ghosted User</span>
+  </div>
+  <div class="ghost-chart-wrap">
+    <canvas id="ghostingChart" height="120"></canvas>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     AI INSIGHT CARDS
+════════════════════════════════════════════════════════════════ -->
+<div class="section-divider"><span>💡 AI Insights</span></div>
+
+<div class="insights-masonry">
+  {% for ins in insights.get('insights', []) %}
+  <div class="insight-card" data-tag="{{ ins.tag }}">
+    <div class="insight-head">
+      <span class="insight-icon">
+        {% set icon_map = { "trophy":"🏆", "mic":"🎤", "handshake":"🤝",
+        "chat":"💬", "bolt":"⚡", "rocket":"🚀", "heart":"❤️", "ghost":"👻",
+        "clock":"🕐", "text":"🔤", "brain":"🧠", "star":"⭐" } %} {{
+        icon_map.get(ins.icon, ins.icon) }}
+      </span>
+      <div>
+        <div class="insight-title">{{ ins.title }}</div>
+        <span class="insight-tag">{{ ins.tag }}</span>
+      </div>
+    </div>
+    <p class="insight-body">{{ ins.body }}</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %} {% block scripts %}
+<script>
+  Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+  Chart.defaults.color = "#8b949e";
+  const COLORS = [
+    "#00bcbc",
+    "#3b82f6",
+    "#a855f7",
+    "#f59e0b",
+    "#ef4444",
+    "#10b981",
+    "#f97316",
+    "#ec4899",
+  ];
+
+  // ── Reply Pairs Chart ──────────────────────────────────────────
+  fetch("/api/chart/reply_pairs")
+    .then((r) => r.json())
+    .then((d) => {
+      new Chart(document.getElementById("replyPairsChart"), {
+        type: "bar",
+        data: {
+          labels: d.labels,
+          datasets: [
+            {
+              label: "Reply Count",
+              data: d.data,
+              backgroundColor: COLORS,
+              borderRadius: 5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          indexAxis: "y",
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: "rgba(255,255,255,0.05)" } },
+            y: { grid: { color: "rgba(255,255,255,0.05)" } },
+          },
+        },
+      });
+    });
+
+  // ── Engagement Chart (mini radars via canvas) ──────────────────
+  fetch("/api/chart/engagement")
+    .then((r) => r.json())
+    .then((d) => {
+      // Chart rendered as cards instead — data already shown in template
+    });
+
+  // ── Ghosting Chart ─────────────────────────────────────────────
+  fetch("/api/chart/ghosting")
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d.labels || !d.labels.length) return;
+      new Chart(document.getElementById("ghostingChart"), {
+        type: "doughnut",
+        data: {
+          labels: d.labels,
+          datasets: [
+            {
+              data: d.data,
+              backgroundColor: COLORS,
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: true,
+              position: "right",
+              labels: { font: { size: 11 }, boxWidth: 12 },
+            },
+          },
+        },
+      });
+    });
+
+  // ── Insight card filter (tag tabs) ────────────────────────────
+  const allCards = document.querySelectorAll(".insight-card");
+  // Animate cards in on load
+  allCards.forEach((card, i) => {
+    card.style.animationDelay = `${i * 0.07}s`;
+    card.classList.add("ins-animate");
+  });
+</script>
+{% endblock %}

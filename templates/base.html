@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}ChatInsight AI{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% if session.user_id %}
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">◈</span>
+      <span class="brand-name">ChatInsight</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('upload') }}"    class="nav-link {% if request.endpoint=='upload' %}active{% endif %}">
+        <span class="nav-icon">⬆</span> Upload
+      </a>
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}">
+        <span class="nav-icon">◉</span> Dashboard
+      </a>
+      <a href="{{ url_for('download_report') }}" class="nav-link">
+        <span class="nav-icon">↓</span> PDF Report
+      </a>
+      <a href="{{ url_for('behavioral_page') }}" class="nav-link {% if request.endpoint=='behavioral_page' %}active{% endif %}">
+        <span class="nav-icon">🧠</span> Insights
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <span class="user-avatar">{{ session.username[0]|upper }}</span>
+        <span class="user-name">{{ session.username }}</span>
+      </div>
+      <a href="{{ url_for('logout') }}" class="logout-btn">Sign out</a>
+    </div>
+  </aside>
+  {% endif %}
+
+  <main class="main-content {% if not session.user_id %}auth-main{% endif %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
